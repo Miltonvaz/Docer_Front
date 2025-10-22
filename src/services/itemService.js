@@ -1,30 +1,45 @@
-const Item = require('../models/itemModel');
+const { getPool } = require('../db');
 
-const createItem = async (itemData) => {
-    const newItem = new Item(itemData);
-    return await newItem.save();
+const getAllItems = async () => {
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM person ORDER BY id');
+    return result.rows;
 };
 
-const getItems = async () => {
-    return await Item.find();
+const createItem = async (name, description) => {
+    const pool = getPool();
+    const result = await pool.query(
+        'INSERT INTO person (name, description) VALUES ($1, $2) RETURNING *',
+        [name, description]
+    );
+    return result.rows[0];
 };
 
 const getItemById = async (id) => {
-    return await Item.findById(id);
+    const pool = getPool();
+    const result = await pool.query('SELECT * FROM person WHERE id = $1', [id]);
+    return result.rows[0];
 };
 
-const updateItem = async (id, itemData) => {
-    return await Item.findByIdAndUpdate(id, itemData, { new: true });
+const updateItem = async (id, name, description) => {
+    const pool = getPool();
+    const result = await pool.query(
+        'UPDATE person SET name = $1, description = $2 WHERE id = $3 RETURNING *',
+        [name, description, id]
+    );
+    return result.rows[0];
 };
 
 const deleteItem = async (id) => {
-    return await Item.findByIdAndDelete(id);
+    const pool = getPool();
+    await pool.query('DELETE FROM person WHERE id = $1', [id]);
+    return { message: 'Item deleted successfully' };
 };
 
 module.exports = {
+    getAllItems,
     createItem,
-    getItems,
     getItemById,
     updateItem,
-    deleteItem
+    deleteItem,
 };
